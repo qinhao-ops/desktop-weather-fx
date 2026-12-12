@@ -46,13 +46,123 @@
 
 ## 安装
 
-### Windows
+安装方式有两种：**远程一键安装**（适合快速尝鲜）和**本地安装**（推荐，可审查代码）。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/install.ps1
+### 方式一：远程一键安装
+
+> ⚠️ `curl | bash` 和 `irm | iex` 会在不预览内容的情况下执行远程脚本。
+> 如果不放心，请先下载脚本、审查后再执行（见下方“安全安装”），或直接使用方式二。
+
+#### Linux / 银河麒麟 / 统信 UOS
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<yourname>/desktop-weather-fx/main/scripts/install-remote.sh | bash
 ```
 
-手动安装：
+**安全安装（推荐）：**
+
+```bash
+# 先下载，不执行
+curl -fsSL https://raw.githubusercontent.com/<yourname>/desktop-weather-fx/main/scripts/install-remote.sh -o /tmp/install-remote.sh
+
+# 审查内容
+less /tmp/install-remote.sh
+
+# 确认无误后再执行
+bash /tmp/install-remote.sh
+```
+
+**安装指定版本（推荐用于 Release）：**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<yourname>/desktop-weather-fx/main/scripts/install-remote.sh \
+  | WEATHERFX_REF=v0.1.0 bash
+```
+
+**透传参数（例如不装开机自启）：**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<yourname>/desktop-weather-fx/main/scripts/install-remote.sh \
+  | bash -s -- --no-autostart
+```
+
+> 国内访问 `raw.githubusercontent.com` 较慢时，可临时改用 jsDelivr：
+> `https://cdn.jsdelivr.net/gh/<yourname>/desktop-weather-fx@main/scripts/install-remote.sh`
+> 注意 jsDelivr 有缓存延迟，刚 push 的脚本可能几分钟后才生效。
+
+#### Windows（PowerShell）
+
+```powershell
+irm https://raw.githubusercontent.com/<yourname>/desktop-weather-fx/main/scripts/install-remote.ps1 | iex
+```
+
+**安全安装（推荐）：**
+
+```powershell
+# 先下载，不执行
+Invoke-WebRequest `
+  -Uri "https://raw.githubusercontent.com/<yourname>/desktop-weather-fx/main/scripts/install-remote.ps1" `
+  -OutFile "$env:TEMP\install-remote.ps1"
+
+# 审查内容
+notepad "$env:TEMP\install-remote.ps1"
+
+# 确认无误后再执行
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-remote.ps1"
+```
+
+**安装指定版本：**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-remote.ps1" -Ref v0.1.0
+```
+
+### 方式二：本地安装（推荐）
+
+先克隆仓库，审查代码和脚本，再本地执行安装：
+
+```bash
+git clone https://github.com/<yourname>/desktop-weather-fx.git
+cd desktop-weather-fx
+```
+
+#### Linux / 银河麒麟 / 统信 UOS
+
+```bash
+# 先预览将要执行的操作
+bash scripts/install.sh --dry-run
+
+# 正式安装
+bash scripts/install.sh
+```
+
+安装脚本会：
+1. 把项目复制到 `~/.local/share/desktop-weather/`
+2. 检测系统 Qt 绑定，优先使用 `python3-pyqt5` / `python3-pyside6`
+3. 没有系统 Qt 绑定时，自动创建 venv 并安装 `PySide6`
+4. 创建启动器 `~/.local/bin/desktop-weather`
+5. 安装桌面菜单项
+6. 默认安装开机自启项（可用 `--no-autostart` 关闭）
+
+#### Windows
+
+```powershell
+# 先预览将要执行的操作
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -DryRun
+
+# 正式安装
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+安装脚本会：
+1. 把项目复制到 `%LOCALAPPDATA%\DesktopWeather\`
+2. 创建虚拟环境并安装 `PySide6`
+3. 创建开始菜单快捷方式
+4. 默认写入 `HKCU` 开机自启项（可用 `-NoAutostart` 关闭）
+
+### 方式三：手动安装（开发调试）
+
+**Windows：**
 
 ```powershell
 python -m venv .venv
@@ -61,13 +171,7 @@ pip install PySide6
 python run.py --mode snow
 ```
 
-### Linux / 银河麒麟 / 统信 UOS
-
-```bash
-bash scripts/install.sh
-```
-
-手动安装：
+**Linux / 银河麒麟 / 统信 UOS：**
 
 ```bash
 # Debian 系优先使用系统包
@@ -75,7 +179,14 @@ sudo apt install -y python3-pyqt5
 python3 run.py --mode snow
 ```
 
-如果系统源没有 Qt 绑定，安装脚本会回退到虚拟环境 + pip 安装。
+如果系统源没有 Qt 绑定，再退回 venv：
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install PySide6
+python run.py --mode snow
+```
 
 ## 运行
 
@@ -166,9 +277,9 @@ bash scripts/uninstall.sh --purge
 ### Windows
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/uninstall.ps1 -DryRun
-powershell -ExecutionPolicy Bypass -File scripts/uninstall.ps1
-powershell -ExecutionPolicy Bypass -File scripts/uninstall.ps1 -Purge
+powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
+powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Purge
 ```
 
 卸载脚本只删除自己创建的启动器、快捷方式、安装目录和开机自启项；
@@ -187,23 +298,36 @@ powershell -ExecutionPolicy Bypass -File scripts/uninstall.ps1 -Purge
 
 ```text
 desktop-weather-fx/
-├── run.py                  # 入口
+├── run.py                      # 入口
 ├── weatherfx/
 │   ├── __init__.py
-│   ├── qtcompat.py         # PySide6 / PyQt6 / PyQt5 兼容层
-│   ├── config.py           # 配置读写
-│   ├── overlay.py          # 透明叠加窗口与粒子
-│   └── app.py              # 应用装配、托盘、命令行
+│   ├── qtcompat.py             # PySide6 / PyQt6 / PyQt5 兼容层
+│   ├── config.py               # 配置读写
+│   ├── overlay.py              # 透明叠加窗口与粒子
+│   └── app.py                  # 应用装配、托盘、命令行
 ├── scripts/
-│   ├── install.sh          # Linux / 麒麟安装
-│   ├── uninstall.sh        # Linux / 麒麟卸载
-│   ├── install.ps1         # Windows 安装
-│   ├── uninstall.ps1       # Windows 卸载
+│   ├── install.sh              # Linux / 麒麟 本地安装
+│   ├── uninstall.sh            # Linux / 麒麟 卸载
+│   ├── install-remote.sh       # Linux / 麒麟 远程安装入口
+│   ├── install.ps1             # Windows 本地安装
+│   ├── uninstall.ps1           # Windows 卸载
+│   ├── install-remote.ps1      # Windows 远程安装入口
 │   └── desktop-weather.desktop
 ├── requirements.txt
 ├── LICENSE
 └── README.md
 ```
+
+### 脚本职责说明
+
+| 脚本 | 职责 |
+|---|---|
+| `install.sh` | 本地安装：复制文件、检测依赖、创建启动器 |
+| `install-remote.sh` | 远程入口：下载仓库压缩包 → 解压 → 调用 `install.sh` |
+| `uninstall.sh` | 本地卸载：删除启动器、安装目录，保留配置 |
+| `install.ps1` | Windows 本地安装：复制文件、建 venv、建快捷方式 |
+| `install-remote.ps1` | Windows 远程入口：下载仓库 zip → 解压 → 调用 `install.ps1` |
+| `uninstall.ps1` | Windows 卸载：删除快捷方式、安装目录、注册表项 |
 
 ## 开发
 
